@@ -1,0 +1,437 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SMS Spam Detector</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            color: #1e293b;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            height: 100vh;
+            margin: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Header */
+        header {
+            background: #173d58;
+            color: white;
+            padding: 16px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 25px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #dbeafe;
+            font-size: 13px;
+        }
+
+        /* Main layout */
+        .main {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 12px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            min-width: 0;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-bottom: 13px;
+            color: #173d58;
+        }
+
+        /* Input section */
+        textarea {
+            width: 100%;
+            height: 110px;
+            resize: none;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #173d58;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #173d58;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #245878;
+        }
+
+        /* Prediction result */
+        .result {
+            margin-top: 14px;
+            padding: 13px;
+            border-radius: 7px;
+            text-align: center;
+        }
+
+        .spam {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .ham {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        /* Statistics */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+            margin-bottom: 18px;
+        }
+
+        .stat-box {
+            background: #f1f5f9;
+            border-radius: 7px;
+            padding: 13px 5px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 23px;
+            color: #173d58;
+        }
+
+        .stat-box p {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .accuracy {
+            background: #e0f2fe;
+            padding: 12px;
+            text-align: center;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .accuracy h3 {
+            font-size: 27px;
+            color: #0369a1;
+        }
+
+        /* Confusion matrix */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 10px 6px;
+            border: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #173d58;
+            color: white;
+        }
+
+        /* Example results */
+        .examples {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 13px;
+        }
+
+        .example {
+            background: #f1f5f9;
+            border-radius: 7px;
+            padding: 11px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .example strong {
+            display: block;
+            margin-top: 6px;
+            font-size: 14px;
+        }
+
+        .spam-text {
+            color: #dc2626;
+        }
+
+        .ham-text {
+            color: #16a34a;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 11px;
+            padding: 4px;
+        }
+
+        /* Smaller screens */
+        @media (max-width: 750px) {
+            body {
+                overflow: auto;
+            }
+
+            .container {
+                height: auto;
+                min-height: 100vh;
+            }
+
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-height: 650px) and (min-width: 751px) {
+            .container {
+                padding: 8px;
+                gap: 7px;
+            }
+
+            header {
+                padding: 10px;
+            }
+
+            .card {
+                padding: 12px;
+            }
+
+            textarea {
+                height: 80px;
+            }
+
+            .stat-box {
+                padding: 8px 4px;
+            }
+
+            th, td {
+                padding: 7px 4px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Header -->
+    <header>
+        <h1>SMS Spam Detector</h1>
+        <p>Natural Language Processing & Machine Learning Project</p>
+    </header>
+
+    <div class="main">
+
+        <!-- LEFT SIDE: SMS DETECTOR -->
+        <div class="card">
+
+            <h2>Check Your Message</h2>
+
+            <form action="/predict" method="POST">
+
+                <textarea
+                    name="message"
+                    placeholder="Enter or paste your SMS message here..."
+                    required
+                >{{ message if message else '' }}</textarea>
+
+                <button type="submit">
+                    Analyze Message
+                </button>
+
+            </form>
+
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+
+            {% if result %}
+
+                {% if result == "SPAM" %}
+                    <div class="result spam">
+                        <h2>SPAM MESSAGE!</h2>
+                        <p>This message may be unwanted or suspicious.</p>
+                        <h3>{{ confidence }}% Confidence</h3>
+                    </div>
+                {% else %}
+                    <div class="result ham">
+                        <h2>NOT SPAM ✓</h2>
+                        <p>This message appears to be normal.</p>
+                        <h3>{{ confidence }}% Confidence</h3>
+                    </div>
+                {% endif %}
+
+            {% else %}
+                <div class="result" style="background:#f1f5f9;">
+                    <h3>Ready to Analyze</h3>
+                    <p style="font-size:13px;margin-top:5px;">
+                        Enter an SMS message to check whether it is spam.
+                    </p>
+                </div>
+            {% endif %}
+
+            <div style="margin-top:22px;">
+                <h2>About This Project</h2>
+                <p style="font-size:13px;line-height:1.7;color:#64748b;">
+                    This project uses Natural Language Processing to clean
+                    SMS messages, Bag of Words to convert text into numbers,
+                    and Multinomial Naive Bayes to classify messages as
+                    SPAM or HAM.
+                </p>
+            </div>
+
+        </div>
+
+
+        <!-- RIGHT SIDE: PROJECT STATISTICS -->
+        <div class="card">
+
+            <h2>Dataset Statistics</h2>
+
+            <div class="stats">
+
+                <div class="stat-box">
+                    <h3>{{ total_messages }}</h3>
+                    <p>Total Messages</p>
+                </div>
+
+                <div class="stat-box">
+                    <h3>{{ ham_count }}</h3>
+                    <p>HAM Messages</p>
+                </div>
+
+                <div class="stat-box">
+                    <h3>{{ spam_count }}</h3>
+                    <p>SPAM Messages</p>
+                </div>
+
+            </div>
+
+            <!-- Accuracy -->
+            <h2>Model Performance</h2>
+
+            <div class="accuracy">
+                <p>Model Accuracy</p>
+                <h3>{{ accuracy }}%</h3>
+            </div>
+
+            <!-- Confusion Matrix -->
+            <h2>Confusion Matrix</h2>
+
+            <table>
+                <tr>
+                    <th>Actual / Predicted</th>
+                    <th>HAM</th>
+                    <th>SPAM</th>
+                </tr>
+
+                <tr>
+                    <th>HAM</th>
+                    <td>{{ matrix[0][0] }}</td>
+                    <td>{{ matrix[0][1] }}</td>
+                </tr>
+
+                <tr>
+                    <th>SPAM</th>
+                    <td>{{ matrix[1][0] }}</td>
+                    <td>{{ matrix[1][1] }}</td>
+                </tr>
+            </table>
+
+            <!-- Example Results -->
+            <h2 style="margin-top:18px;">Example Results</h2>
+
+            <div class="examples">
+
+                <div class="example">
+                    Free Prize Message
+
+                    <strong class="spam-text">
+                        {{ spam_example_result }}
+                    </strong>
+                </div>
+
+                <div class="example">
+                    Class Message
+
+                    <strong class="ham-text">
+                        {{ ham_example_result }}
+                    </strong>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        Built with Python | Flask | NLTK | Scikit-learn
+    </footer>
+
+</div>
+
+</body>
+</html>
